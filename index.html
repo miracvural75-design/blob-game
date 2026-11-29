@@ -48,8 +48,12 @@ summary{cursor:pointer}
 </div></div>
 <div id="bar"><i id="fill"></i></div>
 <button id="bst" aria-label="Hızlan">⚡</button>
-<script>
-(function(){
+
+<script type="module">
+// Firebase SDK Modülleri
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, set, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
 var cv=document.getElementById("c"),cx=cv.getContext("2d"),W=0,H=0,DPR=1;
 function rs(){DPR=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
 addEventListener("resize",rs);rs();
@@ -89,43 +93,38 @@ function ai(b,all,dt){
   if(tx===null){tx=rnd(100,WS-100);ty=rnd(100,WS-100)}
   b.tx=tx;b.ty=ty;
 }
+
+// Yeni Firebase SDK Tabanlı mkFB Fonksiyonu
 function mkFB(url){
-  url=url.replace(/\/+$/,"");
-  var id=Math.random().toString(36).slice(2,10),mine={},db={},seen={},busy=false,dirty=false;
-  function ap(path,data){
-    var p=path.split("/").filter(Boolean),n=db,i;
-    if(!p.length){db=(data&&typeof data==="object")?data:{};return}
-    for(i=0;i<p.length-1;i++){if(!n[p[i]]||typeof n[p[i]]!=="object")n[p[i]]={};n=n[p[i]]}
-    if(data===null)delete n[p[p.length-1]];else n[p[p.length-1]]=data;
-  }
-  try{
-    var es=new EventSource(url+"/blob.json");
-    es.addEventListener("put",function(ev){try{var m=JSON.parse(ev.data);ap(m.path,m.data)}catch(e){}});
-    es.addEventListener("patch",function(ev){try{var m=JSON.parse(ev.data);for(var k in m.data)ap(m.path+"/"+k,m.data[k])}catch(e){}});
-  }catch(e){}
-  addEventListener("pagehide",function(){try{fetch(url+"/blob/"+id+".json",{method:"DELETE",keepalive:true})}catch(e){}});
-  function send(){
-    if(busy){dirty=true;return Promise.resolve()}
-    busy=true;
-    var body=JSON.stringify(Object.assign({t:Date.now()},mine));
-    return fetch(url+"/blob/"+id+".json",{method:"PUT",body:body}).catch(function(){}).then(function(){busy=false;if(dirty){dirty=false;return send()}});
-  }
-  return{
-    presence:function(patch){for(var k in patch){if(patch[k]===null)delete mine[k];else mine[k]=patch[k]}return send()},
-    peers:function(){
-      var out=[],now=performance.now();
-      for(var k in db){
-        if(k===id)continue;
-        var d=db[k];if(!d||typeof d!=="object")continue;
-        var s=seen[k];
-        if(!s||s.t!==d.t){s=seen[k]={t:d.t,at:now}}
-        if(now-s.at>6000)continue;
-        out.push({peer:k,isMe:false,presence:d});
+  url = url.replace(/\/+$/, "");
+  var id = Math.random().toString(36).slice(2, 10);
+  const app = initializeApp({ databaseURL: url });
+  const db = getDatabase(app);
+  const myRef = ref(db, "blob/" + id);
+  const listRef = ref(db, "blob");
+  onDisconnect(myRef).remove();
+  var dbState = {};
+  onValue(listRef, function(snapshot) {
+    dbState = snapshot.val() || {};
+  });
+  
+  return {
+    presence: function(patch) {
+      return set(myRef, patch);
+    },
+    peers: function() {
+      var out = [];
+      for (var k in dbState) {
+        if (k === id) continue;
+        var d = dbState[k];
+        if (!d || typeof d !== "object") continue;
+        out.push({ peer: k, isMe: false, presence: d });
       }
       return out;
     }
   };
 }
+
 function nv(v,a,b,d){return typeof v==="number"&&isFinite(v)?Math.max(a,Math.min(b,v)):d}
 function remotes(dt){
   var out=[],seen={},k;
@@ -187,7 +186,7 @@ function step(dt){
       else if(rme>ro*1.12&&d<rme-ro*.35){var key=o.pid+":"+o.l;if(!ate[key]){ate[key]=1;me.m+=o.m*.9}}
     });
     var nw=performance.now();
-    if(run&&nw-lp>80){lp=nw;rm.presence({x:Math.round(me.x),y:Math.round(me.y),m:Math.round(me.m*10)/10,b:bo?1:0}).catch(function(){})}
+    if(run&&nw-lp>80){lp=nw;rm.presence({p:1,n:me.n,k:sel,l:life,x:Math.round(me.x),y:Math.round(me.y),m:Math.round(me.m*10)/10,b:bo?1:0}).catch(function(){})}
   }
 }
 function draw(){
@@ -243,6 +242,7 @@ var DFB="https://blob-io-cc387-default-rtdb.europe-west1.firebasedatabase.app";
 function setRm(r){rm=r;bon.style.display="block";st.style.display="block"}
 function useFB(u){u=(u||"").trim();if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u))return false;setRm(mkFB(u));return true}
 function tryFB(){var u="";try{u=localStorage.getItem("blobio-fb")||""}catch(e){}if(!u)u=DFB;if(u)useFB(u)}
+var fbEl=document.getElementById("fb"),fbs=document
 var fbEl=document.getElementById("fb"),fbs=document.getElementById("fbs");
 if(fbEl)fbEl.value=DFB;
 fbs.onclick=function(){var ok=useFB(fbEl.value);if(ok){try{localStorage.setItem("blobio-fb",fbEl.value.trim())}catch(e){}}fbs.textContent=ok?"Kaydedildi ✓":"Adres geçersiz"};
@@ -284,8 +284,6 @@ function loop(t){
   step(dt);draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-})();
 </script>
 </body>
 </html>
-
