@@ -61,7 +61,7 @@ var NM=["Mavi","Pamuk","Zeytin","Bulut","Karpuz","Yıldız","Pixel","Kedi","Roke
 var CH=[{e:"🐱",c:"#ffa94d"},{e:"🐶",c:"#c08552"},{e:"🦊",c:"#ff7a3d"},{e:"🐼",c:"#adb5bd"},{e:"🐸",c:"#69db7c"},{e:"🐙",c:"#da77f2"},{e:"🦄",c:"#f783ac"},{e:"🐯",c:"#ffd43b"},{e:"🤖",c:"#4dabf7"},{e:"👾",c:"#748ffc"},{e:"🐲",c:"#38d9a9"},{e:"🐵",c:"#d9a066"}];
 function rnd(a,b){return a+Math.random()*(b-a)}
 function R(e){return Math.sqrt(e.m)*4}
-function mk(n,m,k){if(k===undefined)k=Math.random()*CH.length|0;return{n:n,x:rnd(100,WS-100),y:rnd(100,WS-100),m:m,c:CH[k].c,e:CH[k].e,tx:0,ty:0,t:0}}
+function mk(n,m,k){if(k===undefined)k=Math.random()*CH.length|0;return{n:n,x:rnd(100,WS-100),y:rnd(100,WS-100),m:m,c:CH[k].c,e:CH[k].e,tx:0,ty:0,t:0,b:0}}
 var bots=[],pel=[],me=null,run=false,best=0,peak=0,i;
 try{best=+localStorage.getItem("blobio-best")||0}catch(e){}
 for(i=0;i<24;i++)bots.push(mk(NM[i],rnd(20,120)));
@@ -133,8 +133,8 @@ function remotes(dt){
     rm.peers().forEach(function(p){
       var d=p.presence;if(p.isMe||!d||d.p!==1)return;
       var o=rem[p.peer];
-      if(!o)o=rem[p.peer]={x:nv(d.x,0,WS,WS/2),y:nv(d.y,0,WS,WS/2),m:nv(d.m,10,1e6,20),rm:true,tx:0,ty:0,tm:0,t:0};
-      o.tx=nv(d.x,0,WS,o.x);o.ty=nv(d.y,0,WS,o.y);o.tm=nv(d.m,10,1e6,o.m);
+      if(!o)o=rem[p.peer]={x:nv(d.x,0,WS,WS/2),y:nv(d.y,0,WS,WS/2),m:nv(d.m,10,1e6,20),rm:true,tx:0,ty:0,tm:0,t:0,b:0};
+      o.tx=nv(d.x,0,WS,o.x);o.ty=nv(d.y,0,WS,o.y);o.tm=nv(d.m,10,1e6,o.m);o.b=d.b?1:0;
       var ck=CH[nv(d.k,0,CH.length-1,0)|0];
       o.n=String(d.n||"?").replace(/[\u0000-\u001f]/g,"").slice(0,12);o.c=ck.c;o.e=ck.e;o.l=d.l;o.pid=p.peer;
       var f=Math.min(1,dt*10);
@@ -150,12 +150,16 @@ function kill(e){
   else{e.x=rnd(100,WS-100);e.y=rnd(100,WS-100);e.m=rnd(20,50)}
 }
 function step(dt){
-  var rr=remotes(dt),all=(run?bots.concat(me):bots).concat(rr),k,j;curRem=rr;
-  if(run){var dx=ptr.x-W/2,dy=ptr.y-H/2,bo=boost&&!lock&&en>0;
+  var rr=remotes(dt),all=(run?bots.concat(me):bots).concat(rr),k,j,bo=false;curRem=rr;
+  if(run){
+    var dx=ptr.x-W/2,dy=ptr.y-H/2;
+    bo=boost&&!lock&&en>0;
+    me.b=bo?1:0;
     mv(me,dx,dy,Math.min(1,Math.hypot(dx,dy)/70),dt,bo?1.8:1);
     if(bo){en=Math.max(0,en-dt/3);if(en===0)lock=true}else{en=Math.min(1,en+dt/7);if(lock&&en>=1)lock=false}
     peak=Math.max(peak,me.m);
-    bar.style.opacity=(en<1||bo)?1:0;fill.style.transform="scaleX("+en+")";fill.style.background=lock?"#ff6b6b":"var(--ac)";bst.style.opacity=lock?.45:1}
+    bar.style.opacity=(en<1||bo)?1:0;fill.style.transform="scaleX("+en+")";fill.style.background=lock?"#ff6b6b":"var(--ac)";bst.style.opacity=lock?.45:1;
+  }
   bots.forEach(function(b){
     ai(b,all,dt);
     var ex=b.tx-b.x,ey=b.ty-b.y;
@@ -209,11 +213,14 @@ function draw(){
   all.forEach(function(e){
     var r=R(e);
     if(e.x+r<x0||e.x-r>x1||e.y+r<y0||e.y-r>y1)return;
+    if(e.b){
+      cx.strokeStyle="rgba(255,212,59,.75)";cx.lineWidth=Math.max(4,r*.12);
+      cx.beginPath();cx.arc(e.x,e.y,r+5,0,6.283);cx.stroke();
+    }
     cx.fillStyle=e.c;cx.beginPath();cx.arc(e.x,e.y,r,0,6.283);cx.fill();
     cx.strokeStyle="rgba(0,0,0,.22)";cx.lineWidth=Math.max(3,r*.08);cx.stroke();
     if(r*cam.z>14){
       cx.font=Math.round(r*1.05)+"px system-ui,sans-serif";cx.fillText(e.e,e.x,e.y-r*.06);
-      cx.lineWidth=Math.max(2,r*.07);cx.strokeStyle="rgba(0,0,0,.55)";
       cx.font="700 "+Math.round(13/cam.z)+"px system-ui,sans-serif";cx.lineWidth=3/cam.z;cx.strokeStyle="rgba(0,0,0,.6)";var ny=e.y+r+11/cam.z;cx.strokeText(e.n,e.x,ny);cx.fillStyle="#fff";cx.fillText(e.n,e.x,ny);
     }
   });
@@ -232,11 +239,12 @@ function draw(){
 var ov=document.getElementById("ov"),tt=document.getElementById("tt"),sb=document.getElementById("sb"),nm=document.getElementById("nm"),go=document.getElementById("go"),bst=document.getElementById("bst"),bar=document.getElementById("bar"),fill=document.getElementById("fill"),en=1,lock=false,bon=document.getElementById("bon"),st=document.getElementById("st"),rm=null,online=false,life=0,ate={},rem={},curRem=[],lp=0,chs=document.getElementById("chs"),sel=0,boost=false;
 try{sel=+localStorage.getItem("blobio-ch")||0}catch(e){}
 CH.forEach(function(c,n){var b=document.createElement("button");b.className="ch"+(n===sel?" on":"");b.textContent=c.e;b.setAttribute("aria-label","Karakter "+(n+1));b.onclick=function(){sel=n;try{localStorage.setItem("blobio-ch",n)}catch(e){}Array.prototype.forEach.call(chs.children,function(x,q){x.className="ch"+(q===n?" on":"")})};chs.appendChild(b)});
-var DFB="";
+var DFB="https://blob-io-cc387-default-rtdb.europe-west1.firebasedatabase.app";
 function setRm(r){rm=r;bon.style.display="block";st.style.display="block"}
 function useFB(u){u=(u||"").trim();if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u))return false;setRm(mkFB(u));return true}
 function tryFB(){var u="";try{u=localStorage.getItem("blobio-fb")||""}catch(e){}if(!u)u=DFB;if(u)useFB(u)}
 var fbEl=document.getElementById("fb"),fbs=document.getElementById("fbs");
+if(fbEl)fbEl.value=DFB;
 fbs.onclick=function(){var ok=useFB(fbEl.value);if(ok){try{localStorage.setItem("blobio-fb",fbEl.value.trim())}catch(e){}}fbs.textContent=ok?"Kaydedildi ✓":"Adres geçersiz"};
 if(window.claude&&claude.use){claude.use("room").then(function(r){if(r)setRm(r);else tryFB()}).catch(tryFB)}else tryFB();
 setInterval(function(){
@@ -280,3 +288,4 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
