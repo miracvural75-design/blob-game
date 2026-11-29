@@ -242,7 +242,6 @@ var DFB="https://blob-io-cc387-default-rtdb.europe-west1.firebasedatabase.app";
 function setRm(r){rm=r;bon.style.display="block";st.style.display="block"}
 function useFB(u){u=(u||"").trim();if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u))return false;setRm(mkFB(u));return true}
 function tryFB(){var u="";try{u=localStorage.getItem("blobio-fb")||""}catch(e){}if(!u)u=DFB;if(u)useFB(u)}
-var fbEl=document.getElementById("fb"),fbs=document
 var fbEl=document.getElementById("fb"),fbs=document.getElementById("fbs");
 if(fbEl)fbEl.value=DFB;
 fbs.onclick=function(){var ok=useFB(fbEl.value);if(ok){try{localStorage.setItem("blobio-fb",fbEl.value.trim())}catch(e){}}fbs.textContent=ok?"Kaydedildi ✓":"Adres geçersiz"};
