@@ -49,11 +49,7 @@ summary{cursor:pointer}
 <div id="bar"><i id="fill"></i></div>
 <button id="bst" aria-label="Hızlan">⚡</button>
 
-<script type="module">
-// Firebase SDK Modülleri
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getDatabase, ref, set, onValue, onDisconnect } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-
+<script>
 var cv=document.getElementById("c"),cx=cv.getContext("2d"),W=0,H=0,DPR=1;
 function rs(){DPR=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
 addEventListener("resize",rs);rs();
@@ -94,31 +90,30 @@ function ai(b,all,dt){
   b.tx=tx;b.ty=ty;
 }
 
-// Yeni Firebase SDK Tabanlı mkFB Fonksiyonu
-function mkFB(url){
-  url = url.replace(/\/+$/, "");
-  var id = Math.random().toString(36).slice(2, 10);
-  const app = initializeApp({ databaseURL: url });
-  const db = getDatabase(app);
-  const myRef = ref(db, "blob/" + id);
-  const listRef = ref(db, "blob");
-  onDisconnect(myRef).remove();
-  var dbState = {};
-  onValue(listRef, function(snapshot) {
-    dbState = snapshot.val() || {};
-  });
-  
-  return {
-    presence: function(patch) {
-      return set(myRef, patch);
-    },
-    peers: function() {
-      var out = [];
-      for (var k in dbState) {
-        if (k === id) continue;
-        var d = dbState[k];
-        if (!d || typeof d !== "object") continue;
-        out.push({ peer: k, isMe: false, presence: d });
+// Firebase sadece "Online oyna"ya basınca, internet varsa yüklenir.
+async function mkFB(url){
+  url=url.replace(/\/+$/,"");
+  var to=new Promise(function(_,rj){setTimeout(function(){rj(new Error("zaman aşımı"))},8000)});
+  var mods=await Promise.race([Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js")
+  ]),to]);
+  var A=mods[0],D=mods[1],id=Math.random().toString(36).slice(2,10),an="blob-"+url;
+  var app=A.getApps().filter(function(a){return a.name===an})[0]||A.initializeApp({databaseURL:url},an);
+  var db=D.getDatabase(app),myRef=D.ref(db,"blob/"+id),listRef=D.ref(db,"blob"),dbState={},seen={};
+  D.onDisconnect(myRef).remove();
+  D.onValue(listRef,function(s){dbState=s.val()||{}});
+  return{
+    presence:function(p){return D.set(myRef,Object.assign({t:Date.now()},p))},
+    peers:function(){
+      var out=[],now=performance.now();
+      for(var k in dbState){
+        if(k===id)continue;
+        var d=dbState[k];if(!d||typeof d!=="object")continue;
+        var s=seen[k];
+        if(!s||s.t!==d.t)s=seen[k]={t:d.t,at:now};
+        if(now-s.at>6000)continue;
+        out.push({peer:k,isMe:false,presence:d});
       }
       return out;
     }
@@ -235,19 +230,21 @@ function draw(){
   });
   cx.globalAlpha=1;
 }
-var ov=document.getElementById("ov"),tt=document.getElementById("tt"),sb=document.getElementById("sb"),nm=document.getElementById("nm"),go=document.getElementById("go"),bst=document.getElementById("bst"),bar=document.getElementById("bar"),fill=document.getElementById("fill"),en=1,lock=false,bon=document.getElementById("bon"),st=document.getElementById("st"),rm=null,online=false,life=0,ate={},rem={},curRem=[],lp=0,chs=document.getElementById("chs"),sel=0,boost=false;
+var ov=document.getElementById("ov"),tt=document.getElementById("tt"),sb=document.getElementById("sb"),nm=document.getElementById("nm"),go=document.getElementById("go"),bst=document.getElementById("bst"),bar=document.getElementById("bar"),fill=document.getElementById("fill"),en=1,lock=false,bon=document.getElementById("bon"),st=document.getElementById("st"),rm=null,online=false,life=0,ate={},rem={},curRem=[],lp=0,chs=document.getElementById("chs"),sel=0,boost=false,avail=false,fbUrl="",roomRm=false;
 try{sel=+localStorage.getItem("blobio-ch")||0}catch(e){}
 CH.forEach(function(c,n){var b=document.createElement("button");b.className="ch"+(n===sel?" on":"");b.textContent=c.e;b.setAttribute("aria-label","Karakter "+(n+1));b.onclick=function(){sel=n;try{localStorage.setItem("blobio-ch",n)}catch(e){}Array.prototype.forEach.call(chs.children,function(x,q){x.className="ch"+(q===n?" on":"")})};chs.appendChild(b)});
 var DFB="https://blob-io-cc387-default-rtdb.europe-west1.firebasedatabase.app";
-function setRm(r){rm=r;bon.style.display="block";st.style.display="block"}
-function useFB(u){u=(u||"").trim();if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u))return false;setRm(mkFB(u));return true}
+function showOn(){avail=true;bon.style.display="block";st.style.display="block"}
+function setRm(r){rm=r;roomRm=true;showOn()}
+function useFB(u){u=(u||"").trim();if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u))return false;if(!roomRm)rm=null;fbUrl=u;showOn();return true}
 function tryFB(){var u="";try{u=localStorage.getItem("blobio-fb")||""}catch(e){}if(!u)u=DFB;if(u)useFB(u)}
 var fbEl=document.getElementById("fb"),fbs=document.getElementById("fbs");
 if(fbEl)fbEl.value=DFB;
 fbs.onclick=function(){var ok=useFB(fbEl.value);if(ok){try{localStorage.setItem("blobio-fb",fbEl.value.trim())}catch(e){}}fbs.textContent=ok?"Kaydedildi ✓":"Adres geçersiz"};
 if(window.claude&&claude.use){claude.use("room").then(function(r){if(r)setRm(r);else tryFB()}).catch(tryFB)}else tryFB();
 setInterval(function(){
-  if(!rm||ov.style.display==="none")return;
+  if(!avail||ov.style.display==="none")return;
+  if(!rm){st.textContent="Online için internet gerekir";return}
   var n=0;rm.peers().forEach(function(p){if(!p.isMe&&p.presence&&p.presence.p===1)n++});
   st.textContent="Online: "+n+" oyuncu oyunda";
 },1000);
@@ -276,8 +273,14 @@ function start(onl){
   if(online)rm.presence({p:1,n:me.n,k:sel,l:life,x:Math.round(me.x),y:Math.round(me.y),m:20,b:0}).catch(function(){});
   else if(rm)rm.presence({p:0}).catch(function(){});
 }
+function startOn(){
+  if(rm){start(true);return}
+  if(!fbUrl)return;
+  bon.textContent="Bağlanıyor…";
+  mkFB(fbUrl).then(function(r){rm=r;bon.textContent="Online oyna";start(true)}).catch(function(){bon.textContent="Bağlanılamadı, tekrar dene"});
+}
 go.onclick=function(){start(false)};
-bon.onclick=function(){start(true)};
+bon.onclick=startOn;
 function loop(t){
   var dt=Math.min(.05,(t-last)/1000||0);last=t;
   step(dt);draw();requestAnimationFrame(loop);
