@@ -31,6 +31,8 @@ summary{cursor:pointer}
 .sm{font-size:15px;padding:10px;margin-top:2px}
 #bar{position:absolute;right:18px;bottom:108px;width:80px;height:10px;border-radius:6px;background:var(--line);overflow:hidden;opacity:0;transition:opacity .25s;pointer-events:none}
 #fill{display:block;height:100%;width:100%;transform-origin:left;border-radius:6px;background:var(--ac)}
+#joy{position:absolute;left:18px;bottom:18px;width:130px;height:130px;border-radius:50%;background:var(--card);border:2px solid var(--line);display:none;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:var(--ac);box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
 </style>
 </head>
 <body>
@@ -44,10 +46,11 @@ summary{cursor:pointer}
 <button id="bon" class="s">Online oyna</button>
 <p id="st" class="mt" style="display:none"></p>
 <details><summary>Herkese açık online ayarı</summary><input id="fb" placeholder="https://…firebaseio.com" autocomplete="off" inputmode="url"><button id="fbs" class="sm">Kaydet</button></details>
-<p class="mt">Parmağını ya da fareni sürükleyerek yönünü seç.</p>
+<p class="mt">Sol alttaki daireyi sürükleyerek yönünü seç. Bilgisayarda WASD ya da ok tuşları da çalışır.</p>
 </div></div>
 <div id="bar"><i id="fill"></i></div>
 <button id="bst" aria-label="Hızlan">⚡</button>
+<div id="joy"><i id="knob"></i></div>
 
 <script>
 var cv=document.getElementById("c"),cx=cv.getContext("2d"),W=0,H=0,DPR=1;
@@ -67,7 +70,7 @@ try{best=+localStorage.getItem("blobio-best")||0}catch(e){}
 for(i=0;i<24;i++)bots.push(mk(NM[i],rnd(20,120)));
 for(i=0;i<450;i++)pel.push({x:rnd(20,WS-20),y:rnd(20,WS-20),c:PAL[i%PAL.length]});
 var ptr={x:0,y:0},cam={x:WS/2,y:WS/2,z:1},last=0;
-function pm(e){if(e.target.id==="bst")return;var r=cv.getBoundingClientRect();ptr.x=e.clientX-r.left;ptr.y=e.clientY-r.top}
+function pm(e){if(e.target.id==="bst"||e.target.id==="joy"||e.target.id==="knob")return;var r=cv.getBoundingClientRect();ptr.x=e.clientX-r.left;ptr.y=e.clientY-r.top}
 addEventListener("pointermove",pm);addEventListener("pointerdown",pm);
 function sp(m){return Math.max(70,250/Math.pow(m/20,.25))}
 function mv(e,dx,dy,f,dt,k){
@@ -146,10 +149,10 @@ function kill(e){
 function step(dt){
   var rr=remotes(dt),all=(run?bots.concat(me):bots).concat(rr),k,j,bo=false;curRem=rr;
   if(run){
-    var dx=ptr.x-W/2,dy=ptr.y-H/2;
+    var kk=kv(),dx=jx||kk[0],dy=jy||kk[1];
     bo=boost&&!lock&&en>0;
     me.b=bo?1:0;
-    mv(me,dx,dy,Math.min(1,Math.hypot(dx,dy)/70),dt,bo?1.8:1);
+    mv(me,dx,dy,Math.min(1,Math.hypot(dx,dy)),dt,bo?1.8:1);
     if(bo){en=Math.max(0,en-dt/3);if(en===0)lock=true}else{en=Math.min(1,en+dt/7);if(lock&&en>=1)lock=false}
     peak=Math.max(peak,me.m);
     bar.style.opacity=(en<1||bo)?1:0;fill.style.transform="scaleX("+en+")";fill.style.background=lock?"#ff6b6b":"var(--ac)";bst.style.opacity=lock?.45:1;
@@ -248,9 +251,27 @@ setInterval(function(){
   var n=0;rm.peers().forEach(function(p){if(!p.isMe&&p.presence&&p.presence.p===1)n++});
   st.textContent="Online: "+n+" oyuncu oyunda";
 },1000);
-bst.onpointerdown=function(e){e.preventDefault();boost=true;bst.classList.add("on")};
-addEventListener("pointerup",function(){boost=false;bst.classList.remove("on")});
-addEventListener("pointercancel",function(){boost=false;bst.classList.remove("on")});
+var bid=null;
+bst.onpointerdown=function(e){e.preventDefault();bid=e.pointerId;boost=true;bst.classList.add("on")};
+function bend(e){if(e.pointerId!==bid)return;bid=null;boost=false;bst.classList.remove("on")}
+addEventListener("pointerup",bend);
+addEventListener("pointercancel",bend);
+var jx=0,jy=0,jid=null,joy=document.getElementById("joy"),knob=document.getElementById("knob"),keys={};
+function jmove(e){
+  var r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)||1,k=Math.min(1,d/40);
+  jx=dx/d*k;jy=dy/d*k;
+  knob.style.transform="translate("+(jx*33)+"px,"+(jy*33)+"px)";
+}
+function jend(e){if(e.pointerId!==jid)return;jid=null;jx=0;jy=0;knob.style.transform=""}
+joy.onpointerdown=function(e){e.preventDefault();jid=e.pointerId;try{joy.setPointerCapture(e.pointerId)}catch(x){}jmove(e)};
+joy.onpointermove=function(e){if(e.pointerId===jid)jmove(e)};
+joy.onpointerup=jend;joy.onpointercancel=jend;
+addEventListener("keydown",function(e){keys[e.code]=1});
+addEventListener("keyup",function(e){keys[e.code]=0});
+function kv(){
+  var x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),y=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0),d=Math.hypot(x,y)||1;
+  return[x/d,y/d];
+}
 addEventListener("keydown",function(e){if(e.code==="Space"&&run){e.preventDefault();boost=true;bst.classList.add("on")}});
 addEventListener("keyup",function(e){if(e.code==="Space"){boost=false;bst.classList.remove("on")}});
 function end(){
@@ -258,7 +279,7 @@ function end(){
   if(s>best){best=s;try{localStorage.setItem("blobio-best",best)}catch(e){}}
   tt.textContent="Yutuldun!";
   sb.textContent="Skorun: "+s+" · En iyi: "+best;
-  go.textContent="Tekrar oyna";bst.style.display="none";boost=false;bar.style.opacity=0;
+  go.textContent="Tekrar oyna";bst.style.display="none";boost=false;bar.style.opacity=0;joy.style.display="none";jx=0;jy=0;jid=null;knob.style.transform="";
   if(rm&&online)rm.presence({p:0}).catch(function(){});
   online=false;bon.textContent="Tekrar online oyna";
   ov.style.display="flex";
@@ -268,7 +289,7 @@ function start(onl){
   me.x=rnd(400,WS-400);me.y=rnd(400,WS-400);
   peak=20;ptr.x=W/2;ptr.y=H/2;
   cam.x=me.x;cam.y=me.y;
-  run=true;boost=false;en=1;lock=false;ov.style.display="none";bst.style.display="block";
+  run=true;boost=false;en=1;lock=false;ov.style.display="none";bst.style.display="block";joy.style.display="block";jx=0;jy=0;keys={};
   online=!!onl&&!!rm;life++;ate={};
   if(online)rm.presence({p:1,n:me.n,k:sel,l:life,x:Math.round(me.x),y:Math.round(me.y),m:20,b:0}).catch(function(){});
   else if(rm)rm.presence({p:0}).catch(function(){});
