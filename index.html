@@ -16,12 +16,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cd{background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:28px;padding:24px 22px;max-width:360px;width:100%;text-align:center;max-height:92vh;overflow-y:auto}
 h1{margin:0 0 6px;font-size:38px;letter-spacing:-1px}
 p{margin:0 0 14px;color:var(--mut);line-height:1.4}
-.lrow{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.lrow label{font-size:13px;color:var(--mut);white-space:nowrap}
-select{flex:1;font:inherit;font-size:15px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;position:relative}
+.lrow span.ll{font-size:13px;color:var(--mut);white-space:nowrap}
+.dd{position:relative;flex:1}
+.dd-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;font:inherit;font-size:15px;font-weight:500;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;transition:border-color .2s ease,background-color .2s ease}
+.dd-btn:hover{border-color:var(--ac)}
+.dd-arr{font-size:12px;color:var(--mut);transition:transform .26s cubic-bezier(.22,1,.36,1)}
+.dd.open .dd-arr{transform:rotate(180deg);color:var(--ac)}
+.dd-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;background:var(--card);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.22);max-height:0;opacity:0;transform:translateY(-8px) scale(.98);overflow-y:auto;pointer-events:none;visibility:hidden;transition:max-height .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,transform .32s cubic-bezier(.22,1,.36,1),visibility .32s ease;touch-action:pan-y}
+.dd.open .dd-menu{max-height:210px;opacity:1;transform:translateY(0) scale(1);pointer-events:auto;visibility:visible}
+.dd-item{width:100%;display:flex;align-items:center;justify-content:space-between;font:inherit;font-size:14px;font-weight:400;padding:9px 13px;border:0;border-radius:0;background:transparent;color:var(--fg);text-align:start;cursor:pointer;transition:background-color .16s ease,padding-inline-start .18s ease}
+.dd-item:hover{background:var(--line);padding-inline-start:16px}
+.dd-item.on{font-weight:600;color:var(--ac)}
 input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;text-align:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--fg);margin-bottom:12px;-webkit-user-select:text;user-select:text}
 button{width:100%;font:inherit;font-size:18px;font-weight:600;padding:13px;border:0;border-radius:14px;background:var(--ac);color:var(--act);cursor:pointer}
 button:active{transform:scale(.97)}
+.dd-btn:active,.dd-item:active{transform:none}
 .mt{margin:12px 0 0;font-size:13px}
 #bst{position:absolute;right:18px;bottom:18px;width:80px;height:80px;padding:0;border-radius:50%;font-size:34px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25);touch-action:none}
 #bst.on{transform:scale(.92);filter:brightness(1.15)}
@@ -44,8 +54,14 @@ summary{cursor:pointer}
 <h1 id="tt">Blob.io</h1>
 <p id="sb"></p>
 <div class="lrow">
-<label id="llbl" for="lang"></label>
-<select id="lang" aria-label="Language"></select>
+<span class="ll" id="llbl"></span>
+<div class="dd" id="dd">
+<button type="button" class="dd-btn" id="ddBtn" aria-expanded="false" aria-haspopup="listbox">
+<span id="ddCur"></span>
+<span class="dd-arr" aria-hidden="true">▾</span>
+</button>
+<div class="dd-menu" id="ddMenu" role="listbox"></div>
+</div>
 </div>
 <div id="chs"></div>
 <input id="nm" maxlength="12" autocomplete="off">
@@ -89,12 +105,33 @@ var LANGS={
 
 var curLang="tr",gameEnded=false,lastScore=0,lastBest=0;
 function tr(k){var d=LANGS[curLang]||LANGS.tr;return d[k]!==undefined?d[k]:LANGS.tr[k]}
-var langSel=document.getElementById("lang"),llbl=document.getElementById("llbl"),cardEl=document.getElementById("card"),fsum=document.getElementById("fsum"),hlp=document.getElementById("hlp");
-Object.keys(LANGS).forEach(function(code){
-  var op=document.createElement("option");op.value=code;op.textContent=LANGS[code].name;langSel.appendChild(op);
-});
+var dd=document.getElementById("dd"),ddBtn=document.getElementById("ddBtn"),ddCur=document.getElementById("ddCur"),ddMenu=document.getElementById("ddMenu"),llbl=document.getElementById("llbl"),cardEl=document.getElementById("card"),fsum=document.getElementById("fsum"),hlp=document.getElementById("hlp");
 try{var savedL=localStorage.getItem("blobio-lang");if(savedL&&LANGS[savedL])curLang=savedL}catch(e){}
-langSel.value=curLang;
+
+function setDdOpen(open){
+  dd.classList.toggle("open",open);
+  ddBtn.setAttribute("aria-expanded",open?"true":"false");
+}
+ddBtn.onclick=function(e){e.stopPropagation();setDdOpen(!dd.classList.contains("open"))};
+document.addEventListener("click",function(e){if(!dd.contains(e.target))setDdOpen(false)});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")setDdOpen(false)});
+
+Object.keys(LANGS).forEach(function(code){
+  var b=document.createElement("button");
+  b.type="button";
+  b.className="dd-item"+(code===curLang?" on":"");
+  b.setAttribute("role","option");
+  b.dataset.code=code;
+  b.innerHTML="<span>"+LANGS[code].name+"</span><span class=\"chk\">"+(code===curLang?"✓":"")+"</span>";
+  b.onclick=function(e){
+    e.stopPropagation();
+    curLang=code;
+    try{localStorage.setItem("blobio-lang",curLang)}catch(err){}
+    setDdOpen(false);
+    applyLang();
+  };
+  ddMenu.appendChild(b);
+});
 
 var cv=document.getElementById("c"),cx=cv.getContext("2d"),W=0,H=0,DPR=1;
 function rs(){DPR=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
@@ -113,7 +150,7 @@ try{best=+localStorage.getItem("blobio-best")||0}catch(e){}
 for(i=0;i<24;i++)bots.push(mk(NM[i],rnd(20,120)));
 for(i=0;i<450;i++)pel.push({x:rnd(20,WS-20),y:rnd(20,WS-20),c:PAL[i%PAL.length]});
 var ptr={x:0,y:0},cam={x:WS/2,y:WS/2,z:1},last=0;
-function pm(e){if(e.target.id==="bst"||e.target.id==="joy"||e.target.id==="knob")return;var r=cv.getBoundingClientRect();ptr.x=e.clientX-r.left;ptr.y=e.clientY-r.top}
+function pm(e){if(e.target.closest&&e.target.closest("#bst,#joy,#dd"))return;var r=cv.getBoundingClientRect();ptr.x=e.clientX-r.left;ptr.y=e.clientY-r.top}
 addEventListener("pointermove",pm);addEventListener("pointerdown",pm);
 function sp(m){return Math.max(70,250/Math.pow(m/20,.25))}
 function mv(e,dx,dy,f,dt,k){
@@ -294,6 +331,13 @@ function refreshStatus(){
 function applyLang(){
   document.documentElement.lang=curLang;
   cardEl.dir=tr("rtl")?"rtl":"ltr";
+  ddCur.textContent=(LANGS[curLang]||LANGS.tr).name;
+  Array.prototype.forEach.call(ddMenu.children,function(item){
+    var isSel=item.dataset.code===curLang;
+    item.classList.toggle("on",isSel);
+    var ch=item.querySelector(".chk");
+    if(ch)ch.textContent=isSel?"✓":"";
+  });
   llbl.textContent=tr("langLbl");
   nm.placeholder=tr("ph");
   fsum.textContent=tr("fbSum");
@@ -312,12 +356,6 @@ function applyLang(){
   }
   refreshStatus();
 }
-
-langSel.onchange=function(){
-  curLang=langSel.value;
-  try{localStorage.setItem("blobio-lang",curLang)}catch(e){}
-  applyLang();
-};
 applyLang();
 
 function showOn(){avail=true;bon.style.display="block";st.style.display="block";refreshStatus()}
@@ -363,6 +401,7 @@ function end(){
   ov.style.display="flex";refreshStatus();
 }
 function start(onl){
+  setDdOpen(false);
   gameEnded=false;
   me=mk((nm.value||tr("defName")).slice(0,12),20,sel);
   me.x=rnd(400,WS-400);me.y=rnd(400,WS-400);
