@@ -13,20 +13,23 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:
 body{position:relative}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
-.cd{background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:28px;padding:28px 24px;max-width:340px;width:100%;text-align:center}
-h1{margin:0 0 6px;font-size:40px;letter-spacing:-1px}
-p{margin:0 0 16px;color:var(--mut);line-height:1.4}
-input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;text-align:center;padding:13px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--fg);margin-bottom:12px;-webkit-user-select:text;user-select:text}
-button{width:100%;font:inherit;font-size:19px;font-weight:600;padding:14px;border:0;border-radius:14px;background:var(--ac);color:var(--act);cursor:pointer}
+.cd{background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:28px;padding:24px 22px;max-width:360px;width:100%;text-align:center;max-height:92vh;overflow-y:auto}
+h1{margin:0 0 6px;font-size:38px;letter-spacing:-1px}
+p{margin:0 0 14px;color:var(--mut);line-height:1.4}
+.lrow{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.lrow label{font-size:13px;color:var(--mut);white-space:nowrap}
+select{flex:1;font:inherit;font-size:15px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;text-align:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--fg);margin-bottom:12px;-webkit-user-select:text;user-select:text}
+button{width:100%;font:inherit;font-size:18px;font-weight:600;padding:13px;border:0;border-radius:14px;background:var(--ac);color:var(--act);cursor:pointer}
 button:active{transform:scale(.97)}
-.mt{margin:14px 0 0;font-size:14px}
+.mt{margin:12px 0 0;font-size:13px}
 #bst{position:absolute;right:18px;bottom:18px;width:80px;height:80px;padding:0;border-radius:50%;font-size:34px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.25);touch-action:none}
 #bst.on{transform:scale(.92);filter:brightness(1.15)}
 #chs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}
-.ch{padding:0;height:44px;font-size:24px;font-weight:400;background:transparent;border:2px solid var(--line);border-radius:12px}
+.ch{padding:0;height:42px;font-size:23px;font-weight:400;background:transparent;border:2px solid var(--line);border-radius:12px}
 .ch.on{border-color:var(--ac);background:var(--line)}
 .s{display:none;background:transparent;color:var(--ac);border:2px solid var(--ac);margin-top:10px}
-details{margin-top:14px;font-size:14px;color:var(--mut)}
+details{margin-top:12px;font-size:13px;color:var(--mut)}
 summary{cursor:pointer}
 .sm{font-size:15px;padding:10px;margin-top:2px}
 #bar{position:absolute;right:18px;bottom:108px;width:80px;height:10px;border-radius:6px;background:var(--line);overflow:hidden;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -37,22 +40,62 @@ summary{cursor:pointer}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="ov"><div class="cd">
+<div id="ov"><div class="cd" id="card">
 <h1 id="tt">Blob.io</h1>
-<p id="sb">Küçük başla, küçükleri yut, büyü. İnternet gerekmez.</p>
+<p id="sb"></p>
+<div class="lrow">
+<label id="llbl" for="lang"></label>
+<select id="lang" aria-label="Language"></select>
+</div>
 <div id="chs"></div>
-<input id="nm" maxlength="12" placeholder="Takma adın" autocomplete="off">
-<button id="go">Çevrimdışı oyna</button>
-<button id="bon" class="s">Online oyna</button>
+<input id="nm" maxlength="12" autocomplete="off">
+<button id="go"></button>
+<button id="bon" class="s"></button>
 <p id="st" class="mt" style="display:none"></p>
-<details><summary>Herkese açık online ayarı</summary><input id="fb" placeholder="https://…firebaseio.com" autocomplete="off" inputmode="url"><button id="fbs" class="sm">Kaydet</button></details>
-<p class="mt">Sol alttaki daireyi sürükleyerek yönünü seç. Bırakınca aynı yönde gitmeye devam eder, durmak için küçük daireyi ortaya getirip bırak. Bilgisayarda WASD ya da ok tuşları da çalışır.</p>
+<details><summary id="fsum"></summary><input id="fb" placeholder="https://…firebaseio.com" autocomplete="off" inputmode="url"><button id="fbs" class="sm"></button></details>
+<p class="mt" id="hlp"></p>
 </div></div>
 <div id="bar"><i id="fill"></i></div>
-<button id="bst" aria-label="Hızlan">⚡</button>
+<button id="bst" aria-label="Boost">⚡</button>
 <div id="joy"><i id="knob"></i></div>
 
 <script>
+var LANGS={
+  tr:{name:"Türkçe",sub:"Küçük başla, küçükleri yut, büyü. İnternet gerekmez.",langLbl:"Dil",ph:"Takma adın",offline:"Çevrimdışı oyna",online:"Online oyna",reOnline:"Tekrar online oyna",again:"Tekrar oyna",needNet:"Online için internet gerekir",onCount:function(n){return"Online: "+n+" oyuncu oyunda"},fbSum:"Herkese açık online ayarı",save:"Kaydet",saved:"Kaydedildi ✓",badUrl:"Adres geçersiz",help:"Sol alttaki daireyi sürükleyerek yönünü seç. Bırakınca aynı yönde gitmeye devam eder, durmak için küçük daireyi ortaya getirip bırak. Bilgisayarda WASD ya da ok tuşları da çalışır.",eaten:"Yutuldun!",res:function(s,b){return"Skorun: "+s+" · En iyi: "+b},score:"Skor",top:"En iyiler",defName:"Sen",conn:"Bağlanıyor…",connFail:"Bağlanılamadı, tekrar dene"},
+  de:{name:"Deutsch",sub:"Starte klein, verschlinge kleinere und wachse. Kein Internet nötig.",langLbl:"Sprache",ph:"Dein Spitzname",offline:"Offline spielen",online:"Online spielen",reOnline:"Erneut online spielen",again:"Nochmal spielen",needNet:"Für Online ist Internet nötig",onCount:function(n){return"Online: "+n+" Spieler im Spiel"},fbSum:"Öffentliche Online-Einstellung",save:"Speichern",saved:"Gespeichert ✓",badUrl:"Ungültige Adresse",help:"Ziehe den Kreis unten links für die Richtung. Beim Loslassen geht es weiter, zum Stoppen in die Mitte ziehen. Am PC gehen auch WASD oder Pfeiltasten.",eaten:"Verschlungen!",res:function(s,b){return"Punkte: "+s+" · Rekord: "+b},score:"Punkte",top:"Beste",defName:"Du",conn:"Verbinde…",connFail:"Verbindung fehlgeschlagen, erneut versuchen"},
+  en:{name:"English",sub:"Start small, eat smaller ones, and grow. No internet required.",langLbl:"Language",ph:"Your nickname",offline:"Play offline",online:"Play online",reOnline:"Play online again",again:"Play again",needNet:"Internet is required for online",onCount:function(n){return"Online: "+n+" players in game"},fbSum:"Public online setting",save:"Save",saved:"Saved ✓",badUrl:"Invalid address",help:"Drag the circle at bottom left to choose direction. Release to keep moving, center to stop. On PC, WASD or arrow keys also work.",eaten:"Eaten!",res:function(s,b){return"Score: "+s+" · Best: "+b},score:"Score",top:"Leaderboard",defName:"You",conn:"Connecting…",connFail:"Connection failed, try again"},
+  fr:{name:"Français",sub:"Commence petit, absorbe plus petit et grandis. Sans internet.",langLbl:"Langue",ph:"Ton pseudo",offline:"Jouer hors ligne",online:"Jouer en ligne",reOnline:"Rejouer en ligne",again:"Rejouer",needNet:"Internet requis pour le mode en ligne",onCount:function(n){return"En ligne : "+n+" joueurs en partie"},fbSum:"Paramètre en ligne public",save:"Enregistrer",saved:"Enregistré ✓",badUrl:"Adresse invalide",help:"Glisse le cercle en bas à gauche pour diriger. Relâche pour continuer, centre pour arrêter. Sur PC, ZQSD/WASD ou flèches fonctionnent.",eaten:"Dévoré !",res:function(s,b){return"Score : "+s+" · Record : "+b},score:"Score",top:"Top",defName:"Toi",conn:"Connexion…",connFail:"Échec de connexion, réessaie"},
+  es:{name:"Español",sub:"Empieza pequeño, absorbe más pequeños y crece. Sin internet.",langLbl:"Idioma",ph:"Tu apodo",offline:"Jugar sin conexión",online:"Jugar online",reOnline:"Jugar online de nuevo",again:"Jugar de nuevo",needNet:"Se necesita internet para jugar online",onCount:function(n){return"Online: "+n+" jugadores en partida"},fbSum:"Ajuste online público",save:"Guardar",saved:"Guardado ✓",badUrl:"Dirección no válida",help:"Arrastra el círculo inferior izquierdo para elegir rumbo. Suelta para seguir, centra para parar. En PC también sirven WASD o flechas.",eaten:"¡Te comieron!",res:function(s,b){return"Puntos: "+s+" · Mejor: "+b},score:"Puntos",top:"Mejores",defName:"Tú",conn:"Conectando…",connFail:"Error al conectar, reintenta"},
+  it:{name:"Italiano",sub:"Inizia piccolo, assorbi i più piccoli e cresci. Senza internet.",langLbl:"Lingua",ph:"Il tuo nickname",offline:"Gioca offline",online:"Gioca online",reOnline:"Gioca ancora online",again:"Gioca ancora",needNet:"Serve internet per giocare online",onCount:function(n){return"Online: "+n+" giocatori in partita"},fbSum:"Impostazione online pubblica",save:"Salva",saved:"Salvato ✓",badUrl:"Indirizzo non valido",help:"Trascina il cerchio in basso a sinistra per la direzione. Rilascia per proseguire, centra per fermarti. Su PC vanno anche WASD o frecce.",eaten:"Divorato!",res:function(s,b){return"Punti: "+s+" · Record: "+b},score:"Punti",top:"Classifica",defName:"Tu",conn:"Connessione…",connFail:"Connessione fallita, riprova"},
+  pt:{name:"Português",sub:"Comece pequeno, engula menores e cresça. Sem internet.",langLbl:"Idioma",ph:"Seu apelido",offline:"Jogar offline",online:"Jogar online",reOnline:"Jogar online de novo",again:"Jogar novamente",needNet:"Internet necessária para o modo online",onCount:function(n){return"Online: "+n+" jogadores na partida"},fbSum:"Configuração online pública",save:"Salvar",saved:"Salvo ✓",badUrl:"Endereço inválido",help:"Arraste o círculo no canto inferior esquerdo para mirar. Solte para seguir, centralize para parar. No PC, WASD ou setas também funcionam.",eaten:"Engolido!",res:function(s,b){return"Pontos: "+s+" · Recorde: "+b},score:"Pontos",top:"Melhores",defName:"Você",conn:"Conectando…",connFail:"Falha ao conectar, tente de novo"},
+  ru:{name:"Русский",sub:"Начни маленьким, поглощай мелких и расти. Интернет не нужен.",langLbl:"Язык",ph:"Ваш ник",offline:"Играть офлайн",online:"Играть онлайн",reOnline:"Сыграть онлайн снова",again:"Играть снова",needNet:"Для онлайна нужен интернет",onCount:function(n){return"Онлайн: "+n+" игроков в игре"},fbSum:"Публичная настройка онлайн",save:"Сохранить",saved:"Сохранено ✓",badUrl:"Неверный адрес",help:"Тяните круг внизу слева для выбора направления. Отпустите, чтобы продолжить, в центр — чтобы остановиться. На ПК есть WASD и стрелки.",eaten:"Съеден!",res:function(s,b){return"Счёт: "+s+" · Рекорд: "+b},score:"Счёт",top:"Лидеры",defName:"Вы",conn:"Подключение…",connFail:"Не удалось подключиться, попробуйте снова"},
+  ar:{name:"العربية",sub:"ابدأ صغيرًا، التهم الأصغر واكبر. لا حاجة للإنترنت.",langLbl:"اللغة",ph:"اسمك المستعار",offline:"العب بلا إنترنت",online:"العب أونلاين",reOnline:"العب أونلاين مرة أخرى",again:"العب مرة أخرى",needNet:"يلزم الإنترنت للعب أونلاين",onCount:function(n){return"أونلاين: "+n+" لاعبًا داخل اللعبة"},fbSum:"إعداد الأونلاين العام",save:"حفظ",saved:"تم الحفظ ✓",badUrl:"عنوان غير صالح",help:"اسحب الدائرة أسفل اليسار لتحديد الاتجاه، وأفلت للاستمرار أو ضعها في المنتصف للتوقف. على الحاسوب تعمل WASD والأسهم أيضًا.",eaten:"تم التهامك!",res:function(s,b){return"النقاط: "+s+" · الأفضل: "+b},score:"النقاط",top:"الأفضل",defName:"أنت",conn:"جارٍ الاتصال…",connFail:"فشل الاتصال، حاول مجددًا",rtl:true},
+  ja:{name:"日本語",sub:"小さく始めて小さい相手を食べて大きくなろう。ネット不要。",langLbl:"言語",ph:"ニックネーム",offline:"オフラインで遊ぶ",online:"オンラインで遊ぶ",reOnline:"もう一度オンラインで遊ぶ",again:"もう一度遊ぶ",needNet:"オンラインにはインターネットが必要です",onCount:function(n){return"オンライン: "+n+"人がプレイ中"},fbSum:"公開オンライン設定",save:"保存",saved:"保存しました ✓",badUrl:"無効なアドレスです",help:"左下の円をドラッグして方向を選択。離すとそのまま進み、中央で止まります。PCではWASDや矢印キーも使えます。",eaten:"食べられた！",res:function(s,b){return"スコア: "+s+" · ベスト: "+b},score:"スコア",top:"ランキング",defName:"あなた",conn:"接続中…",connFail:"接続できませんでした。再試行してください"},
+  ko:{name:"한국어",sub:"작게 시작해 작은 상대를 삼키고 커지세요. 인터넷 불필요.",langLbl:"언어",ph:"닉네임",offline:"오프라인 플레이",online:"온라인 플레이",reOnline:"온라인 다시 플레이",again:"다시 하기",needNet:"온라인 모드는 인터넷이 필요합니다",onCount:function(n){return"온라인: "+n+"명 플레이 중"},fbSum:"공개 온라인 설정",save:"저장",saved:"저장됨 ✓",badUrl:"잘못된 주소입니다",help:"왼쪽 아래 원을 드래그해 방향을 정하세요. 놓으면 계속 이동하고 가운데면 멈춥니다. PC에서는 WASD나 방향키도 됩니다.",eaten:"먹혔습니다!",res:function(s,b){return"점수: "+s+" · 최고: "+b},score:"점수",top:"상위 랭킹",defName:"나",conn:"연결 중…",connFail:"연결 실패, 다시 시도하세요"},
+  zh:{name:"中文",sub:"从小开始，吞噬更小的目标并不断变大。无需网络。",langLbl:"语言",ph:"你的昵称",offline:"离线游玩",online:"在线游玩",reOnline:"再次在线游玩",again:"再玩一次",needNet:"在线模式需要网络连接",onCount:function(n){return"在线：游戏中共有 "+n+" 名玩家"},fbSum:"公开在线设置",save:"保存",saved:"已保存 ✓",badUrl:"地址无效",help:"拖动左下角圆圈选择方向，松开继续前进，回中停止。电脑上也可使用 WASD 或方向键。",eaten:"被吞噬了！",res:function(s,b){return"分数："+s+" · 最高："+b},score:"分数",top:"排行榜",defName:"你",conn:"连接中…",connFail:"连接失败，请重试"},
+  nl:{name:"Nederlands",sub:"Begin klein, slok kleinere op en groei. Geen internet nodig.",langLbl:"Taal",ph:"Je bijnaam",offline:"Offline spelen",online:"Online spelen",reOnline:"Opnieuw online spelen",again:"Opnieuw spelen",needNet:"Voor online is internet vereist",onCount:function(n){return"Online: "+n+" spelers in het spel"},fbSum:"Openbare online-instelling",save:"Opslaan",saved:"Opgeslagen ✓",badUrl:"Ongeldig adres",help:"Sleep de cirkel linksonder voor de richting. Laat los om door te gaan, zet in het midden om te stoppen. Op pc werken WASD en pijltjestoetsen ook.",eaten:"Opgeslokt!",res:function(s,b){return"Score: "+s+" · Beste: "+b},score:"Score",top:"Topspelers",defName:"Jij",conn:"Verbinden…",connFail:"Verbinding mislukt, probeer opnieuw"},
+  pl:{name:"Polski",sub:"Zacznij jako mały, pochłaniaj mniejszych i rośnij. Bez internetu.",langLbl:"Język",ph:"Twój nick",offline:"Graj offline",online:"Graj online",reOnline:"Zagraj online ponownie",again:"Zagraj ponownie",needNet:"Tryb online wymaga internetu",onCount:function(n){return"Online: "+n+" graczy w grze"},fbSum:"Publiczne ustawienie online",save:"Zapisz",saved:"Zapisano ✓",badUrl:"Nieprawidłowy adres",help:"Przeciągnij kółko w lewym dolnym rogu, aby wybrać kierunek. Puść, by płynąć dalej, na środku — by stanąć. Na PC działają też WASD i strzałki.",eaten:"Zjedzony!",res:function(s,b){return"Wynik: "+s+" · Rekord: "+b},score:"Wynik",top:"Najlepsi",defName:"Ty",conn:"Łączenie…",connFail:"Nie udało się połączyć, spróbuj ponownie"},
+  sv:{name:"Svenska",sub:"Börja litet, svälj mindre och väx. Inget internet krävs.",langLbl:"Språk",ph:"Ditt smeknamn",offline:"Spela offline",online:"Spela online",reOnline:"Spela online igen",again:"Spela igen",needNet:"Internet krävs för onlineläge",onCount:function(n){return"Online: "+n+" spelare i spelet"},fbSum:"Offentlig onlineinställning",save:"Spara",saved:"Sparat ✓",badUrl:"Ogiltig adress",help:"Dra cirkeln nere till vänster för riktning. Släpp för att fortsätta, centrera för att stanna. På dator fungerar WASD och piltangenter också.",eaten:"Uppslukad!",res:function(s,b){return"Poäng: "+s+" · Bäst: "+b},score:"Poäng",top:"Topplista",defName:"Du",conn:"Ansluter…",connFail:"Anslutningen misslyckades, försök igen"},
+  no:{name:"Norsk",sub:"Start smått, sluk mindre og voks. Ingen internett nødvendig.",langLbl:"Språk",ph:"Kallenavnet ditt",offline:"Spill offline",online:"Spill online",reOnline:"Spill online igjen",again:"Spill igjen",needNet:"Internett kreves for online",onCount:function(n){return"Online: "+n+" spillere i spillet"},fbSum:"Offentlig online-innstilling",save:"Lagre",saved:"Lagret ✓",badUrl:"Ugyldig adresse",help:"Dra sirkelen nede til venstre for retning. Slipp for å fortsette, midt for å stoppe. På PC fungerer også WASD og piltaster.",eaten:"Slukt!",res:function(s,b){return"Poeng: "+s+" · Beste: "+b},score:"Poeng",top:"Toppliste",defName:"Du",conn:"Kobler til…",connFail:"Tilkobling mislyktes, prøv igjen"},
+  da:{name:"Dansk",sub:"Start småt, slug mindre og voks. Intet internet påkrævet.",langLbl:"Sprog",ph:"Dit kaldenavn",offline:"Spil offline",online:"Spil online",reOnline:"Spil online igen",again:"Spil igen",needNet:"Internet er påkrævet til online",onCount:function(n){return"Online: "+n+" spillere i spillet"},fbSum:"Offentlig online-indstilling",save:"Gem",saved:"Gemt ✓",badUrl:"Ugyldig adresse",help:"Træk cirklen nederst til venstre for retning. Slip for at fortsætte, i midten for at stoppe. På PC virker WASD og piletaster også.",eaten:"Slugt!",res:function(s,b){return"Point: "+s+" · Bedste: "+b},score:"Point",top:"Topspillere",defName:"Dig",conn:"Opretter forbindelse…",connFail:"Forbindelse mislykkedes, prøv igen"},
+  fi:{name:"Suomi",sub:"Aloita pienenä, niele pienempiä ja kasva. Ei vaadi nettiä.",langLbl:"Kieli",ph:"Nimimerkkisi",offline:"Pelaa offline",online:"Pelaa verkossa",reOnline:"Pelaa verkossa uudelleen",again:"Pelaa uudelleen",needNet:"Verkkopeli vaatii internetyhteyden",onCount:function(n){return"Verkossa: "+n+" pelaajaa pelissä"},fbSum:"Julkinen verkkoasetus",save:"Tallenna",saved:"Tallennettu ✓",badUrl:"Virheellinen osoite",help:"Vedä vasemman alanurkan ympyrää suuntaan. Vapauta jatkaaksesi, keskelle pysähtyäksesi. PC:llä toimivat myös WASD ja nuolinäppäimet.",eaten:"Nielaistu!",res:function(s,b){return"Pisteet: "+s+" · Paras: "+b},score:"Pisteet",top:"Parhaat",defName:"Sinä",conn:"Yhdistetään…",connFail:"Yhteys epäonnistui, yritä uudelleen"},
+  cs:{name:"Čeština",sub:"Začni v malém, pohltíš menší a rosteš. Bez internetu.",langLbl:"Jazyk",ph:"Tvá přezdívka",offline:"Hrát offline",online:"Hrát online",reOnline:"Hrát online znovu",again:"Hrát znovu",needNet:"Pro online režim je potřeba internet",onCount:function(n){return"Online: "+n+" hráčů ve hře"},fbSum:"Veřejné nastavení online",save:"Uloženo",saved:"Uloženo ✓",badUrl:"Neplatná adresa",help:"Táhnout kruh vlevo dole vybere směr. Puštěním pokračuješ, uprostřed zastavíš. Na PC fungují i WASD nebo šipky.",eaten:"Pohlcen!",res:function(s,b){return"Skóre: "+s+" · Nejlepší: "+b},score:"Skóre",top:"Nejlepší",defName:"Ty",conn:"Připojování…",connFail:"Připojení se nezdařilo, zkus to znovu"},
+  hu:{name:"Magyar",sub:"Kezdj kicsiben, nyelj el kisebbeket és nőj. Net nem kell.",langLbl:"Nyelv",ph:"Beceneved",offline:"Játék offline",online:"Játék online",reOnline:"Újra online játék",again:"Újra játék",needNet:"Az online módhoz internet kell",onCount:function(n){return"Online: "+n+" játékos a meccsben"},fbSum:"Nyilvános online beállítás",save:"Mentés",saved:"Mentve ✓",badUrl:"Érvénytelen cím",help:"Húzd a bal alsó kört az irányhoz. Elengedve halad tovább, középen megáll. PC-n a WASD és a nyilak is működnek.",eaten:"Lenyelve!",res:function(s,b){return"Pont: "+s+" · Legjobb: "+b},score:"Pont",top:"Legjobbak",defName:"Te",conn:"Kapcsolódás…",connFail:"Sikertelen kapcsolat, próbáld újra"},
+  ro:{name:"Română",sub:"Începe mic, absoarbe mai mici și crește. Fără internet.",langLbl:"Limbă",ph:"Porecla ta",offline:"Joacă offline",online:"Joacă online",reOnline:"Joacă online din nou",again:"Joacă din nou",needNet:"Ai nevoie de internet pentru online",onCount:function(n){return"Online: "+n+" jucători în joc"},fbSum:"Setare online publică",save:"Salvează",saved:"Salvat ✓",badUrl:"Adresă invalidă",help:"Trage cercul din stânga jos pentru direcție. Eliberează pentru a continua, la centru pentru a opri. Pe PC merg și WASD sau săgețile.",eaten:"Înghițit!",res:function(s,b){return"Scor: "+s+" · Cel mai bun: "+b},score:"Scor",top:"Top",defName:"Tu",conn:"Se conectează…",connFail:"Conectarea a eșuat, încearcă din nou"},
+  el:{name:"Ελληνικά",sub:"Ξεκίνα μικρός, κατάπιε μικρότερους και μεγάλωσε. Χωρίς ίντερνετ.",langLbl:"Γλώσσα",ph:"Το ψευδώνυμό σου",offline:"Παιχνίδι εκτός σύνδεσης",online:"Παιχνίδι online",reOnline:"Ξανά online παιχνίδι",again:"Παίξε ξανά",needNet:"Απαιτείται ίντερνετ για το online",onCount:function(n){return"Online: "+n+" παίκτες στο παιχνίδι"},fbSum:"Δημόσια ρύθμιση online",save:"Αποθήκευση",saved:"Αποθηκεύτηκε ✓",badUrl:"Μη έγκυρη διεύθυνση",help:"Σύρε τον κύκλο κάτω αριστερά για κατεύθυνση. Άφησε για συνέχεια, στο κέντρο για στάση. Στο PC ισχύουν και τα WASD ή βέλη.",eaten:"Σε κατάπιαν!",res:function(s,b){return"Σκορ: "+s+" · Καλύτερο: "+b},score:"Σκορ",top:"Κορυφαίοι",defName:"Εσύ",conn:"Σύνδεση…",connFail:"Αποτυχία σύνδεσης, δοκίμασε ξανά"},
+  uk:{name:"Українська",sub:"Почни малим, поглинай менших і рости. Інтернет не потрібен.",langLbl:"Мова",ph:"Ваш нікнейм",offline:"Грати офлайн",online:"Грати онлайн",reOnline:"Зіграти онлайн знову",again:"Грати знову",needNet:"Для онлайну потрібен інтернет",onCount:function(n){return"Онлайн: "+n+" гравців у грі"},fbSum:"Публічне налаштування онлайн",save:"Зберегти",saved:"Збережено ✓",badUrl:"Недійсна адреса",help:"Тягніть коло внизу зліва для напрямку. Відпустіть, щоб рухатися далі, у центр — щоб зупинитися. На ПК є WASD та стрілки.",eaten:"З'їдено!",res:function(s,b){return"Рахунок: "+s+" · Рекорд: "+b},score:"Рахунок",top:"Лідери",defName:"Ви",conn:"З'єднання…",connFail:"Не вдалося підключитися, спробуйте ще"},
+  hi:{name:"हिन्दी",sub:"छोटे शुरू करें, छोटे को निगलें और बढ़ें। इंटरनेट ज़रूरी नहीं।",langLbl:"भाषा",ph:"आपका उपनाम",offline:"ऑफ़लाइन खेलें",online:"ऑनलाइन खेलें",reOnline:"फिर से ऑनलाइन खेलें",again:"फिर खेलें",needNet:"ऑनलाइन के लिए इंटरनेट ज़रूरी है",onCount:function(n){return"ऑनलाइन: "+n+" खिलाड़ी खेल में हैं"},fbSum:"सार्वजनिक ऑनलाइन सेटिंग",save:"सहेजें",saved:"सहेजा गया ✓",badUrl:"अमान्य पता",help:"दिशा चुनने के लिए नीचे बाएँ गोला खींचें। चलते रहने के लिए छोड़ें, रुकने के लिए बीच में लाएँ। PC पर WASD या तीर कुंजी भी काम करते हैं।",eaten:"निगले गए!",res:function(s,b){return"स्कोर: "+s+" · सर्वश्रेष्ठ: "+b},score:"स्कोर",top:"शीर्ष",defName:"आप",conn:"कनेक्ट हो रहा है…",connFail:"कनेक्शन विफल, पुनः प्रयास करें"}
+};
+
+var curLang="tr",gameEnded=false,lastScore=0,lastBest=0;
+function tr(k){var d=LANGS[curLang]||LANGS.tr;return d[k]!==undefined?d[k]:LANGS.tr[k]}
+var langSel=document.getElementById("lang"),llbl=document.getElementById("llbl"),cardEl=document.getElementById("card"),fsum=document.getElementById("fsum"),hlp=document.getElementById("hlp");
+Object.keys(LANGS).forEach(function(code){
+  var op=document.createElement("option");op.value=code;op.textContent=LANGS[code].name;langSel.appendChild(op);
+});
+try{var savedL=localStorage.getItem("blobio-lang");if(savedL&&LANGS[savedL])curLang=savedL}catch(e){}
+langSel.value=curLang;
+
 var cv=document.getElementById("c"),cx=cv.getContext("2d"),W=0,H=0,DPR=1;
 function rs(){DPR=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR}
 addEventListener("resize",rs);rs();
@@ -96,7 +139,7 @@ function ai(b,all,dt){
 // Firebase sadece "Online oyna"ya basınca, internet varsa yüklenir.
 async function mkFB(url){
   url=url.replace(/\/+$/,"");
-  var to=new Promise(function(_,rj){setTimeout(function(){rj(new Error("zaman aşımı"))},8000)});
+  var to=new Promise(function(_,rj){setTimeout(function(){rj(new Error("timeout"))},8000)});
   var mods=await Promise.race([Promise.all([
     import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js"),
     import("https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js")
@@ -225,9 +268,9 @@ function draw(){
   });
   cx.setTransform(DPR,0,0,DPR,0,0);
   cx.fillStyle=TX;cx.textBaseline="alphabetic";
-  if(run){cx.textAlign="left";cx.font="700 22px system-ui,sans-serif";cx.fillText("Skor "+Math.floor(me.m),14,32)}
+  if(run){cx.textAlign="left";cx.font="700 22px system-ui,sans-serif";cx.fillText(tr("score")+" "+Math.floor(me.m),14,32)}
   var top=all.slice().sort(function(a,b){return b.m-a.m}).slice(0,5);
-  cx.textAlign="right";cx.font="700 14px system-ui,sans-serif";cx.fillText("En iyiler",W-14,24);
+  cx.textAlign="right";cx.font="700 14px system-ui,sans-serif";cx.fillText(tr("top"),W-14,24);
   cx.font="14px system-ui,sans-serif";
   top.forEach(function(e,n){
     cx.globalAlpha=e===me?1:.75;
@@ -239,20 +282,52 @@ var ov=document.getElementById("ov"),tt=document.getElementById("tt"),sb=documen
 try{sel=+localStorage.getItem("blobio-ch")||0}catch(e){}
 CH.forEach(function(c,n){var b=document.createElement("button");b.className="ch"+(n===sel?" on":"");b.textContent=c.e;b.setAttribute("aria-label","Karakter "+(n+1));b.onclick=function(){sel=n;try{localStorage.setItem("blobio-ch",n)}catch(e){}Array.prototype.forEach.call(chs.children,function(x,q){x.className="ch"+(q===n?" on":"")})};chs.appendChild(b)});
 var DFB="https://blob-io-cc387-default-rtdb.europe-west1.firebasedatabase.app";
-function showOn(){avail=true;bon.style.display="block";st.style.display="block"}
+var fbEl=document.getElementById("fb"),fbs=document.getElementById("fbs");
+
+function refreshStatus(){
+  if(!avail||ov.style.display==="none")return;
+  if(!rm){st.textContent=tr("needNet");return}
+  var n=0;rm.peers().forEach(function(p){if(!p.isMe&&p.presence&&p.presence.p===1)n++});
+  st.textContent=tr("onCount")(n);
+}
+
+function applyLang(){
+  document.documentElement.lang=curLang;
+  cardEl.dir=tr("rtl")?"rtl":"ltr";
+  llbl.textContent=tr("langLbl");
+  nm.placeholder=tr("ph");
+  fsum.textContent=tr("fbSum");
+  fbs.textContent=tr("save");
+  hlp.textContent=tr("help");
+  if(gameEnded){
+    tt.textContent=tr("eaten");
+    sb.textContent=tr("res")(lastScore,lastBest);
+    go.textContent=tr("again");
+    bon.textContent=tr("reOnline");
+  }else{
+    tt.textContent="Blob.io";
+    sb.textContent=tr("sub");
+    go.textContent=tr("offline");
+    bon.textContent=tr("online");
+  }
+  refreshStatus();
+}
+
+langSel.onchange=function(){
+  curLang=langSel.value;
+  try{localStorage.setItem("blobio-lang",curLang)}catch(e){}
+  applyLang();
+};
+applyLang();
+
+function showOn(){avail=true;bon.style.display="block";st.style.display="block";refreshStatus()}
 function setRm(r){rm=r;roomRm=true;showOn()}
 function useFB(u){u=(u||"").trim();if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test(u))return false;if(!roomRm)rm=null;fbUrl=u;showOn();return true}
 function tryFB(){var u="";try{u=localStorage.getItem("blobio-fb")||""}catch(e){}if(!u)u=DFB;if(u)useFB(u)}
-var fbEl=document.getElementById("fb"),fbs=document.getElementById("fbs");
 if(fbEl)fbEl.value=DFB;
-fbs.onclick=function(){var ok=useFB(fbEl.value);if(ok){try{localStorage.setItem("blobio-fb",fbEl.value.trim())}catch(e){}}fbs.textContent=ok?"Kaydedildi ✓":"Adres geçersiz"};
+fbs.onclick=function(){var ok=useFB(fbEl.value);if(ok){try{localStorage.setItem("blobio-fb",fbEl.value.trim())}catch(e){}}fbs.textContent=ok?tr("saved"):tr("badUrl")};
 if(window.claude&&claude.use){claude.use("room").then(function(r){if(r)setRm(r);else tryFB()}).catch(tryFB)}else tryFB();
-setInterval(function(){
-  if(!avail||ov.style.display==="none")return;
-  if(!rm){st.textContent="Online için internet gerekir";return}
-  var n=0;rm.peers().forEach(function(p){if(!p.isMe&&p.presence&&p.presence.p===1)n++});
-  st.textContent="Online: "+n+" oyuncu oyunda";
-},1000);
+setInterval(refreshStatus,1000);
 var bid=null;
 bst.onpointerdown=function(e){e.preventDefault();bid=e.pointerId;boost=true;bst.classList.add("on")};
 function bend(e){if(e.pointerId!==bid)return;bid=null;boost=false;bst.classList.remove("on")}
@@ -279,15 +354,17 @@ addEventListener("keyup",function(e){if(e.code==="Space"){boost=false;bst.classL
 function end(){
   var s=Math.floor(peak);
   if(s>best){best=s;try{localStorage.setItem("blobio-best",best)}catch(e){}}
-  tt.textContent="Yutuldun!";
-  sb.textContent="Skorun: "+s+" · En iyi: "+best;
-  go.textContent="Tekrar oyna";bst.style.display="none";boost=false;bar.style.opacity=0;joy.style.display="none";jx=0;jy=0;ld=null;jid=null;knob.style.transform="";
+  gameEnded=true;lastScore=s;lastBest=best;
+  tt.textContent=tr("eaten");
+  sb.textContent=tr("res")(s,best);
+  go.textContent=tr("again");bst.style.display="none";boost=false;bar.style.opacity=0;joy.style.display="none";jx=0;jy=0;ld=null;jid=null;knob.style.transform="";
   if(rm&&online)rm.presence({p:0}).catch(function(){});
-  online=false;bon.textContent="Tekrar online oyna";
-  ov.style.display="flex";
+  online=false;bon.textContent=tr("reOnline");
+  ov.style.display="flex";refreshStatus();
 }
 function start(onl){
-  me=mk((nm.value||"Sen").slice(0,12),20,sel);
+  gameEnded=false;
+  me=mk((nm.value||tr("defName")).slice(0,12),20,sel);
   me.x=rnd(400,WS-400);me.y=rnd(400,WS-400);
   peak=20;ptr.x=W/2;ptr.y=H/2;
   cam.x=me.x;cam.y=me.y;
@@ -299,8 +376,8 @@ function start(onl){
 function startOn(){
   if(rm){start(true);return}
   if(!fbUrl)return;
-  bon.textContent="Bağlanıyor…";
-  mkFB(fbUrl).then(function(r){rm=r;bon.textContent="Online oyna";start(true)}).catch(function(){bon.textContent="Bağlanılamadı, tekrar dene"});
+  bon.textContent=tr("conn");
+  mkFB(fbUrl).then(function(r){rm=r;bon.textContent=tr("online");start(true)}).catch(function(){bon.textContent=tr("connFail")});
 }
 go.onclick=function(){start(false)};
 bon.onclick=startOn;
