@@ -130,8 +130,8 @@ function remotes(dt){
     rm.peers().forEach(function(p){
       var d=p.presence;if(p.isMe||!d||d.p!==1)return;
       var o=rem[p.peer];
-      if(!o)o=rem[p.peer]={x:nv(d.x,0,WS,WS/2),y:nv(d.y,0,WS,WS/2),m:nv(d.m,10,1e6,20),rm:true,tx:0,ty:0,tm:0,t:0,b:0};
-      o.tx=nv(d.x,0,WS,o.x);o.ty=nv(d.y,0,WS,o.y);o.tm=nv(d.m,10,1e6,o.m);o.b=d.b?1:0;
+      if(!o)o=rem[p.peer]={x:nv(d.x,0,WS,WS/2),y:nv(d.y,0,WS,WS/2),m:nv(d.m,10,1e9,20),rm:true,tx:0,ty:0,tm:0,t:0,b:0};
+      o.tx=nv(d.x,0,WS,o.x);o.ty=nv(d.y,0,WS,o.y);o.tm=nv(d.m,10,1e9,o.m);o.b=d.b?1:0;
       var ck=CH[nv(d.k,0,CH.length-1,0)|0];
       o.n=String(d.n||"?").replace(/[\u0000-\u001f]/g,"").slice(0,12);o.c=ck.c;o.e=ck.e;o.l=d.l;o.pid=p.peer;
       var f=Math.min(1,dt*10);
@@ -172,7 +172,6 @@ function step(dt){
       var p=pel[q];
       if(Math.abs(p.x-e.x)<r&&Math.abs(p.y-e.y)<r&&Math.hypot(p.x-e.x,p.y-e.y)<r){e.m+=1;p.x=rnd(20,WS-20);p.y=rnd(20,WS-20)}
     }
-    if(e.m>30)e.m-=e.m*.008*dt;
   });
   for(k=0;k<all.length;k++)for(j=k+1;j<all.length;j++){
     var a=all[k],b=all[j],t;if(a.rm||b.rm)continue;
@@ -192,7 +191,7 @@ function step(dt){
 }
 function draw(){
   var tg=run?me:bots[0];
-  var z=Math.max(.3,Math.min(1.1,Math.pow(20/tg.m,.18)*1.15));
+  var z=Math.max(.15,Math.min(1.1,Math.pow(20/tg.m,.18)*1.15));
   cam.z+=(z-cam.z)*.08;cam.x+=(tg.x-cam.x)*.15;cam.y+=(tg.y-cam.y)*.15;
   cx.setTransform(DPR,0,0,DPR,0,0);
   cx.fillStyle=BG;cx.fillRect(0,0,W,H);
