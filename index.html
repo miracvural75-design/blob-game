@@ -165,8 +165,8 @@ function ai(b,all,dt){
   for(k=0;k<all.length;k++){
     e=all[k];if(e===b)continue;
     d=Math.hypot(e.x-b.x,e.y-b.y);er=R(e);
-    if(er>br*1.12&&d<350+er){tx=b.x*2-e.x;ty=b.y*2-e.y;break}
-    if(br>er*1.15&&d<500&&d<bd){bd=d;tx=e.x;ty=e.y}
+    if(e.m>=b.m+1&&er>br&&d<350+er){tx=b.x*2-e.x;ty=b.y*2-e.y;break}
+    if(b.m>=e.m+1&&br>er&&d<500&&d<bd){bd=d;tx=e.x;ty=e.y}
   }
   if(tx===null){bd=300;for(k=0;k<pel.length;k++){d=Math.hypot(pel[k].x-b.x,pel[k].y-b.y);if(d<bd){bd=d;tx=pel[k].x;ty=pel[k].y}}}
   if(tx===null){tx=rnd(100,WS-100);ty=rnd(100,WS-100)}
@@ -255,15 +255,15 @@ function step(dt){
   });
   for(k=0;k<all.length;k++)for(j=k+1;j<all.length;j++){
     var a=all[k],b=all[j],t;if(a.rm||b.rm)continue;
-    if(R(a)<R(b)){t=a;a=b;b=t}
+    if(a.m<b.m){t=a;a=b;b=t}
     var ra=R(a),rb=R(b);
-    if(ra>rb*1.12&&Math.hypot(a.x-b.x,a.y-b.y)<ra-rb*.35){a.m+=b.m*.9;kill(b)}
+    if(a.m>=b.m+1&&ra>rb&&Math.hypot(a.x-b.x,a.y-b.y)<ra-rb*.35){a.m+=b.m*.9;kill(b)}
   }
   if(run&&online){
     rr.forEach(function(o){
       var ro=R(o),rme=R(me),d=Math.hypot(o.x-me.x,o.y-me.y);
-      if(ro>rme*1.12&&d<ro-rme*.35){kill(me)}
-      else if(rme>ro*1.12&&d<rme-ro*.35){var key=o.pid+":"+o.l;if(!ate[key]){ate[key]=1;me.m+=o.m*.9}}
+      if(o.m>=me.m+1&&ro>rme&&d<ro-rme*.35){kill(me)}
+      else if(me.m>=o.m+1&&rme>ro&&d<rme-ro*.35){var key=o.pid+":"+o.l;if(!ate[key]){ate[key]=1;me.m+=o.m*.9}}
     });
     var nw=performance.now();
     if(run&&nw-lp>80){lp=nw;rm.presence({p:1,n:me.n,k:sel,l:life,x:Math.round(me.x),y:Math.round(me.y),m:Math.round(me.m*10)/10,b:bo?1:0}).catch(function(){})}
@@ -301,6 +301,13 @@ function draw(){
     if(r*cam.z>14){
       cx.font=Math.round(r*1.05)+"px system-ui,sans-serif";cx.fillText(e.e,e.x,e.y-r*.06);
       cx.font="700 "+Math.round(13/cam.z)+"px system-ui,sans-serif";cx.lineWidth=3/cam.z;cx.strokeStyle="rgba(0,0,0,.6)";var ny=e.y+r+11/cam.z;cx.strokeText(e.n,e.x,ny);cx.fillStyle="#fff";cx.fillText(e.n,e.x,ny);
+      var mTxt=String(Math.floor(e.m));
+      var sy=e.y-r-12/cam.z;
+      cx.font="800 "+Math.round(13/cam.z)+"px system-ui,sans-serif";
+      cx.strokeStyle="rgba(0,0,0,.65)";
+      cx.strokeText(mTxt,e.x,sy);
+      cx.fillStyle="#ffd43b";
+      cx.fillText(mTxt,e.x,sy);
     }
   });
   cx.setTransform(DPR,0,0,DPR,0,0);
